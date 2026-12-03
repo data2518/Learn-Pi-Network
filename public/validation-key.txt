@@ -1,0 +1,5 @@
+Serve a plain-text file at https://apppithailandxy1692.pinet.com/validation-key.txt whose entire content is:
+
+7e4145253e961717b8a49ef433057dc845555f9e7f37183e497177930419b9de5008b4edf4821197393edec03dd02de32b0d9fd6b5c38b8c5bb704fd601eacc8
+
+Then redeploy the app so Pi can verify that I own this domain.
