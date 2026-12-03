@@ -19,7 +19,7 @@ const prompt = Prompt({ weight: ["400", "500", "600", "700"], subsets: ["thai", 
 // Per-script fonts; globals.css switches to them based on <html lang>.
 const notoCyrillic = Noto_Sans({
   weight: ["400", "500", "600", "700"],
-  subsets: ["cyrillic", "cyrillic-ext", "latin"],
+  subsets: ["cyrillic", "cyrillic-ext", "arabic"],
   variable: "--font-noto-cyrillic",
   display: "swap",
 });
