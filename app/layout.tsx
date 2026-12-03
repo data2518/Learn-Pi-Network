@@ -16,10 +16,9 @@ import "./globals.css";
 const kanit = Kanit({ weight: ["400", "500", "600", "700"], subsets: ["thai", "latin", "latin-ext", "vietnamese"] });
 const prompt = Prompt({ weight: ["400", "500", "600", "700"], subsets: ["thai", "latin", "latin-ext", "vietnamese"] });
 
-// Per-script fonts; globals.css switches to them based on <html lang>.
 const notoCyrillic = Noto_Sans({
   weight: ["400", "500", "600", "700"],
-  subsets: ["cyrillic", "cyrillic-ext", "arabic"],
+  subsets: ["cyrillic", "cyrillic-ext", "latin"],
   variable: "--font-noto-cyrillic",
   display: "swap",
 });
@@ -37,7 +36,7 @@ const notoDevanagari = Noto_Sans_Devanagari({
 });
 const notoArabic = Noto_Sans_Arabic({
   weight: ["400", "500", "600", "700"],
-  subsets: ["arabic", "latin"],
+  subsets: ["arabic"],
   variable: "--font-noto-arabic",
   display: "swap",
 });
