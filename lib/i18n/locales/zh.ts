@@ -1,0 +1,122 @@
+import { APP_CONFIG } from "@/lib/app-config"
+import type { Dictionary } from "./en"
+
+const SLOGAN = "“挖 Pi，创造机遇，共创泰国经济未来”"
+
+export const zh: Dictionary = {
+  "app.slogan": SLOGAN,
+
+  "nav.menu": "主菜单",
+  "nav.home": "首页",
+  "nav.chat": "聊天",
+  "nav.history": "历史",
+  "nav.profile": "个人资料",
+
+  "lang.open": "切换语言",
+  "lang.title": "语言",
+  "lang.close": "关闭",
+
+  "tab.group": "首页分类",
+  "tab.general": "基本信息",
+  "tab.knowledge": "知识库",
+
+  "common.back": "返回",
+  "common.next": "下一步",
+  "common.backHome": "返回首页",
+  "common.retry": "重试",
+
+  "sec.org-name.title": "组织名称",
+  "sec.org-name.sub": "名称与含义",
+  "sec.org-name.b1h": "泰文名称",
+  "sec.org-name.b1b": APP_CONFIG.NAME as string,
+  "sec.org-name.b2h": "核心理念",
+  "sec.org-name.b2b": SLOGAN,
+
+  "sec.objectives.title": "协会宗旨",
+  "sec.objectives.sub": "我们的目标",
+  "sec.objectives.b1h": "推广知识",
+  "sec.objectives.b1b": "向会员和公众传播有关 Pi Network、数字经济及安全使用的知识。",
+  "sec.objectives.b2h": "发展社区",
+  "sec.objectives.b2b": "支持社区将 Pi 网络作为促进贸易、交换和增加本地收入的工具。",
+
+  "sec.roles.title": "角色与使命",
+  "sec.roles.sub": "协会的工作",
+  "sec.roles.b1h": "教育与培训",
+  "sec.roles.b1b": "培养志愿讲师，把知识带给社区。",
+  "sec.roles.b2h": "协调中心",
+  "sec.roles.b2b": "连接会员、创业者和有意参与的机构。",
+
+  "sec.scope.title": "业务范围",
+  "sec.scope.sub": "区域与活动",
+  "sec.scope.b1h": "业务区域",
+  "sec.scope.b1b": "从素攀武里府三株（Sam Chuk）的社区起步，并扩展到泰国各地的其他社区。",
+  "sec.scope.b2h": "主要活动",
+  "sec.scope.b2b": "举办培训、设立展位，以及开展 Pi 生态系统的宣传活动。",
+
+  "sec.key-strengths.title": "核心优势",
+  "sec.key-strengths.sub": "我们的突出之处",
+  "sec.key-strengths.b1h": "会员网络",
+  "sec.key-strengths.b1b": "会员社区持续交流知识与经验。",
+  "sec.key-strengths.b2h": "贴近社区",
+  "sec.key-strengths.b2b": "直接与本地社区合作，了解真实情况和需求。",
+
+  "sec.partnership.title": "合作机会",
+  "sec.partnership.sub": "携手共创",
+  "sec.partnership.b1h": "政府与地方机构",
+  "sec.partnership.b1b": "共同举办知识活动，促进社区经济。",
+  "sec.partnership.b2h": "企业与创业者",
+  "sec.partnership.b2b": "共同试用 Pi 进行买卖，建设社区市场。",
+
+  "sec.strategic-statement.title": "战略声明",
+  "sec.strategic-statement.sub": "面向未来的方向",
+  "sec.strategic-statement.b1h": "方向",
+  "sec.strategic-statement.b1b": "挖 Pi，创造机遇，以知识、合作和坚实的社区共创泰国经济未来。",
+
+  "kb.organic-farming.title": "有机农业",
+  "kb.organic-farming.sub": "为可持续农业社区提供知识",
+  "kb.digital-economy.title": "数字经济",
+  "kb.digital-economy.sub": "紧跟新金融时代",
+  "kb.news.title": "新闻",
+  "kb.news.sub": "最新动态",
+
+  "vol.text": "培养志愿讲师，让知识持续推动泰国社区经济发展",
+  "vol.cta": "加入志愿者",
+
+  "line.title": "Pi 协会应用会议室",
+  "line.subtitle": "加入 Pi 协会会议室",
+  "line.join": "进入 LINE 会议室",
+  "line.fallbackTitle": "如果无法打开",
+  "line.step1": "点击“复制链接”",
+  "line.step2": "打开 LINE 应用",
+  "line.step3": "在任意聊天中粘贴链接，然后点击该链接",
+  "line.step4": "点击“加入”",
+  "line.copy": "复制链接",
+  "line.copied": "已复制 ✓",
+  "line.qrCaption": "用另一台设备的 LINE 扫描",
+  "line.qrTitle": "LINE 会议室链接二维码",
+
+  "chat.placeholder": "输入您的消息...",
+  "chat.send": "发送消息",
+  "history.title": "聊天记录",
+  "history.empty": "暂无聊天记录",
+  "history.you": "您",
+  "history.ai": "AI",
+  "profile.title": "个人资料",
+  "profile.connected": "已连接 Pi Network",
+  "profile.about": "关于本应用",
+
+  "gallery.title": "协会活动照片",
+  "gallery.select": "选择图片",
+  "gallery.slide": "第 {n} 张，共 {total} 张",
+  "gallery.open": "全屏打开：{caption}",
+  "gallery.goTo": "前往第 {n} 张图片",
+  "gallery.view": "全屏查看：{caption}",
+  "gallery.close": "关闭全屏",
+  "gallery.prev": "上一张",
+  "gallery.next": "下一张",
+  "gallery.cap.master-plan": "Pi 协会村庄总体规划图",
+  "gallery.cap.ecosystem-infographic": "Pi Browser 生态系统及佛历 2569 年 11 月 27 日活动邀请函",
+  "gallery.cap.office-sam-chuk": "协会办公室，位于素攀武里府三株的门店",
+  "gallery.cap.booth-100-year-market": "三株百年市场的 Pi 展位（附二维码）",
+  "gallery.cap.profile-screenshot": "本应用个人资料页面截图",
+}
