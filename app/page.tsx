@@ -1,7 +1,7 @@
 "use client"
 
 import type React from "react"
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
@@ -21,6 +21,7 @@ import {
   Target,
   Sprout,
   ShieldCheck,
+  Eye,
 } from "lucide-react"
 import { useChatbot } from "@/hooks/use-chatbot"
 import { useScrollToBottom } from "@/hooks/use-scroll-to-bottom"
@@ -78,7 +79,7 @@ function ClearHistoryButton({ disabled, onConfirm }: { disabled: boolean; onConf
         <button
           type="button"
           disabled={disabled}
-          className="inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-full text-sm font-semibold text-[#6A0DAD] border border-purple-200 bg-white hover:bg-purple-50 active:scale-95 transition-all disabled:opacity-40 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9B4DDB]"
+          className="inline-flex items-center gap-1.5 min-h- px-4 rounded-full text-sm font-semibold text-[#6A0DAD] border border-purple-200 bg-white hover:bg-purple-50 active:scale-95 transition-all disabled:opacity-40 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9B4DDB]"
         >
           <Trash2 className="w-4 h-4" />
           {t("history.clear")}
@@ -118,7 +119,7 @@ function BottomNav({ active, onChange }: { active: NavTab; onChange: (tab: NavTa
               role="tab"
               aria-selected={isActive}
               onClick={() => onChange(item.id)}
-              className="relative flex flex-col items-center justify-center gap-1 py-2 px-0.5 min-h-[56px] min-w-0 transition-all active:scale-95 duration-200"
+              className="relative flex flex-col items-center justify-center gap-1 py-2 px-0.5 min-h- min-w-0 transition-all active:scale-95 duration-200"
             >
               <span
                 className={`absolute top-0 h-0.5 w-8 rounded-full transition-all duration-300 ${
@@ -133,7 +134,7 @@ function BottomNav({ active, onChange }: { active: NavTab; onChange: (tab: NavTa
                 <Icon size={20} strokeWidth={isActive ? 2.4 : 2} />
               </span>
               <span
-                className={`max-w-full text-center text-[11px] leading-tight font-medium [overflow-wrap:anywhere] transition-colors duration-200 ${
+                className={`max-w-full text-center text- leading-tight font-medium [overflow-wrap:anywhere] transition-colors duration-200 ${
                   isActive ? "text-[#6A0DAD] font-semibold" : "text-[#6C6C7A]"
                 }`}
               >
@@ -195,15 +196,46 @@ export default function ChatBot() {
     handleInputChange,
   } = useChatbot()
 
+  // === FIX: โหมดผู้เยี่ยมชม กันค้างหน้า Auth ===
+  const [isGuest, setIsGuest] = useState(false)
+  const [isPiBrowser, setIsPiBrowser] = useState(true)
+
+  useEffect(() => {
+    if (typeof window === "undefined") return
+    // ถ้าเคยเข้าแบบ Guest แล้ว จำไว้
+    if (localStorage.getItem("pi_guest") === "1") setIsGuest(true)
+    // ถ้ามี ?guest=1 ในลิงก์ ให้เข้าแบบ Guest ทันที
+    if (window.location.search.includes("guest=1")) {
+      localStorage.setItem("pi_guest", "1")
+      setIsGuest(true)
+    }
+    // เช็คว่าเปิดใน Pi Browser ไหม ถ้าไม่ใช่ window.Pi จะไม่มี
+    // @ts-ignore
+    setIsPiBrowser(typeof window.Pi !== "undefined")
+  }, [])
+
+  const enterAsGuest = () => {
+    try { localStorage.setItem("pi_guest", "1") } catch {}
+    setIsGuest(true)
+  }
+
+  const exitGuestAndLoginPi = () => {
+    try { localStorage.removeItem("pi_guest") } catch {}
+    setIsGuest(false)
+    window.location.reload()
+  }
+
+  // ถ้าเป็น Guest ให้ถือว่า Auth ผ่านแล้ว จะได้ไม่ค้างหน้าแรก
+  const isAuthenticatedEffective = isAuthenticated || isGuest
+
   const { bottomRef } = useScrollToBottom([messages])
   const { t, locale } = useI18n()
   const piUsername = usePiUsername(isAuthenticated)
-  const timedOut = useAuthTimeout(isAuthenticated, 10000)
+  const timedOut = useAuthTimeout(isAuthenticatedEffective, 10000)
   const debugLines = useDebugLog()
   const [activeTab, setActiveTab] = useState<NavTab>("home")
   const [inputFocused, setInputFocused] = useState(false)
   const showChat = activeTab === "chat"
-  // The fixed bottom nav would sit on top of the keyboard-shrunk viewport, so hide it while typing.
   const navHidden = showChat && inputFocused
   const historyMessages = messages.filter((m) => m.id !== "thinking" && m.id !== "1")
 
@@ -222,17 +254,16 @@ export default function ChatBot() {
     sendMessage(t(key))
   }
 
-  if (!isAuthenticated) {
+  if (!isAuthenticatedEffective) {
     return (
       <div className="fixed inset-0 gradient-app-bg z-50 flex flex-col items-center justify-center px-6 overflow-hidden">
-        {/* decorative ambient glows + particles */}
         <div className="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full bg-fuchsia-500/20 blur-3xl" />
         <div className="pointer-events-none absolute bottom-0 right-0 w-80 h-80 rounded-full bg-[#FFD700]/10 blur-3xl" />
         <ParticleField />
 
         <div className="relative text-center space-y-7 max-w-sm w-full">
           <div className="gradient-border inline-block animate-float-y">
-            <div className="inline-flex items-center justify-center w-20 h-20 rounded-[20px] glass-dark">
+            <div className="inline-flex items-center justify-center w-20 h-20 rounded- glass-dark">
               <Sparkles className="w-9 h-9 text-[#FFD700]" />
             </div>
           </div>
@@ -249,9 +280,20 @@ export default function ChatBot() {
                 <span className="w-2.5 h-2.5 rounded-full bg-[#FFD700] dot-bounce" style={{ animationDelay: "300ms" }} />
               </div>
               <p className="text-sm sm:text-base text-purple-100/90 font-medium">{authMessage}</p>
+              {/* ปุ่มทางออก ตั้งแต่ตอนกำลังโหลด จะได้ไม่ต้องรอ 10 วิ */}
+              <button
+                onClick={enterAsGuest}
+                className="mt-2 inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-white text-[#6A0DAD] font-bold min-h- hover:brightness-105 active:scale-95 transition-all"
+              >
+                <Eye className="w-4 h-4" />
+                เข้าดูแบบผู้เยี่ยมชม
+              </button>
+              {!isPiBrowser && (
+                <p className="text-xs text-purple-200/80">คุณกำลังเปิดบนเบราว์เซอร์ทั่วไป ถ้าจะล็อกอินด้วย Pi ให้เปิดผ่าน Pi Browser</p>
+              )}
             </div>
           ) : (
-            <div className="flex flex-col items-center gap-4 glass-dark rounded-[20px] p-5">
+            <div className="flex flex-col items-center gap-4 glass-dark rounded- p-5">
               <AlertTriangle className="w-7 h-7 text-red-300" />
               <p className="text-sm sm:text-base text-red-100 font-medium leading-relaxed">
                 {error ? authMessage : "ไม่สามารถเชื่อมต่อ Pi Network ได้ กรุณาเปิดแอปนี้ผ่าน Pi Browser"}
@@ -264,18 +306,34 @@ export default function ChatBot() {
                 </p>
               )}
               {debugLines.length > 0 && (
-                <div className="w-full text-left text-[11px] text-purple-200/80 font-mono leading-relaxed break-all">
+                <div className="w-full text-left text- text-purple-200/80 font-mono leading-relaxed break-all">
                   {debugLines.map((line, i) => (
                     <div key={i}>{line}</div>
                   ))}
                 </div>
               )}
               <button
-                className="shimmer-btn mt-1 inline-flex items-center gap-2 px-6 py-3 rounded-xl text-[#2D2D3A] font-bold gradient-accent hover:brightness-105 active:scale-95 transition-all glow-shadow-gold min-h-[44px]"
+                className="shimmer-btn mt-1 w-full inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-[#2D2D3A] font-bold gradient-accent hover:brightness-105 active:scale-95 transition-all glow-shadow-gold min-h-"
                 onClick={() => window.location.reload()}
               >
                 <RotateCw className="w-4 h-4" />
                 {t("common.retry")}
+              </button>
+              <button
+                onClick={enterAsGuest}
+                className="w-full inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-white text-[#6A0DAD] font-bold min-h- hover:brightness-105 active:scale-95 transition-all"
+              >
+                <Eye className="w-4 h-4" />
+                เข้าดูแบบผู้เยี่ยมชม (ไม่ต้องล็อกอิน)
+              </button>
+              <button
+                onClick={() => {
+                  const url = window.location.href
+                  window.location.href = `https://minepi.com/app/${encodeURIComponent(url)}`
+                }}
+                className="w-full inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl border border-white/30 text-white font-bold min-h- active:scale-95 transition-all"
+              >
+                เปิดใน Pi Browser
               </button>
             </div>
           )}
@@ -297,9 +355,8 @@ export default function ChatBot() {
         {activeTab === "home" && <PiHubHome />}
 
         {showChat && (
-          <div className="gradient-border w-full max-w-md sm:max-w-lg h-[88dvh] sm:h-[600px] md:h-[650px]">
+          <div className="gradient-border w-full max-w-md sm:max-w-lg h- sm:h- md:h-">
           <Card className="w-full h-full flex flex-col border-0 rounded-[18.5px] overflow-hidden glow-shadow shadow-2xl">
-            {/* Header */}
             <CardHeader className="text-white py-5 sm:py-6 px-5 sm:px-6 gradient-primary relative overflow-hidden shrink-0">
               <div className="pointer-events-none absolute -top-10 -right-10 w-40 h-40 rounded-full bg-white/10 blur-2xl" />
               <div className="absolute top-3 end-3 z-10">
@@ -324,6 +381,11 @@ export default function ChatBot() {
                     {APP_CONFIG.NAME}
                   </span>
                 </div>
+                {isGuest && (
+                  <div className="mt-2 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#FFD700]/25 border border-[#FFD700] text-xs font-bold text-white">
+                    โหมดผู้เยี่ยมชม • <button onClick={exitGuestAndLoginPi} className="underline">ล็อกอินด้วย Pi</button>
+                  </div>
+                )}
                 {t("app.slogan") && (
                   <div className="text-xs sm:text-sm text-purple-100/90 leading-relaxed font-medium whitespace-pre-line text-pretty">
                     {t("app.slogan")}
@@ -332,7 +394,6 @@ export default function ChatBot() {
               </CardTitle>
             </CardHeader>
 
-            {/* Messages Area */}
             <CardContent className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 sm:space-y-5 bg-[#F7F4FC] scrollbar-thin">
               {messages.map((message) => (
                 <div
@@ -347,9 +408,9 @@ export default function ChatBot() {
                     }`}
                   >
                     {message.sender === "user" ? (
-                      <User size={16} className="sm:w-[18px] sm:h-[18px]" />
+                      <User size={16} className="sm:w- sm:h-" />
                     ) : (
-                      <Bot size={16} className="sm:w-[18px] sm:h-[18px]" />
+                      <Bot size={16} className="sm:w- sm:h-" />
                     )}
                   </div>
                   <div
@@ -363,18 +424,9 @@ export default function ChatBot() {
                   >
                     {message.id === "thinking" && (
                       <span className="flex items-center gap-1 shrink-0">
-                        <span
-                          className="w-1.5 h-1.5 rounded-full bg-[#9B4DDB] dot-bounce"
-                          style={{ animationDelay: "0ms" }}
-                        />
-                        <span
-                          className="w-1.5 h-1.5 rounded-full bg-[#9B4DDB] dot-bounce"
-                          style={{ animationDelay: "150ms" }}
-                        />
-                        <span
-                          className="w-1.5 h-1.5 rounded-full bg-[#9B4DDB] dot-bounce"
-                          style={{ animationDelay: "300ms" }}
-                        />
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#9B4DDB] dot-bounce" style={{ animationDelay: "0ms" }} />
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#9B4DDB] dot-bounce" style={{ animationDelay: "150ms" }} />
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#9B4DDB] dot-bounce" style={{ animationDelay: "300ms" }} />
                       </span>
                     )}
                     <div className="whitespace-pre-wrap text-base leading-relaxed">
@@ -386,7 +438,6 @@ export default function ChatBot() {
               <div ref={bottomRef} />
             </CardContent>
 
-            {/* Input Area */}
             <CardFooter className="flex-col items-stretch px-3 sm:px-4 py-3 sm:py-3.5 border-t border-purple-100 gap-2.5 bg-white shrink-0">
               <div className="flex gap-3 overflow-x-auto -mx-1 px-1 py-1" role="group" aria-label={t("chat.chips.label")}>
                 {QUICK_REPLIES.map(({ key, icon: ChipIcon }) => (
@@ -420,7 +471,7 @@ export default function ChatBot() {
                   size="icon"
                   aria-label={t("chat.send")}
                 >
-                  <Send size={20} className="sm:w-[22px] sm:h-[22px] rtl:-scale-x-100" />
+                  <Send size={20} className="sm:w- sm:h- rtl:-scale-x-100" />
                 </Button>
               </div>
             </CardFooter>
@@ -429,7 +480,7 @@ export default function ChatBot() {
         )}
 
         {activeTab === "history" && (
-          <div className="gradient-border w-full max-w-md sm:max-w-lg h-[88dvh] sm:h-[600px] md:h-[650px]">
+          <div className="gradient-border w-full max-w-md sm:max-w-lg h- sm:h- md:h-">
           <Card className="w-full h-full flex flex-col border-0 rounded-[18.5px] overflow-hidden glow-shadow shadow-2xl">
             <CardHeader className="text-white py-5 sm:py-6 px-5 sm:px-6 gradient-primary relative overflow-hidden shrink-0">
               <div className="pointer-events-none absolute -top-10 -right-10 w-40 h-40 rounded-full bg-white/10 blur-2xl" />
@@ -511,7 +562,7 @@ export default function ChatBot() {
         )}
 
         {activeTab === "profile" && (
-          <div className="gradient-border w-full max-w-md sm:max-w-lg h-[88dvh] sm:h-[600px] md:h-[650px]">
+          <div className="gradient-border w-full max-w-md sm:max-w-lg h- sm:h- md:h-">
           <Card className="w-full h-full flex flex-col border-0 rounded-[18.5px] overflow-hidden glow-shadow shadow-2xl">
             <CardHeader className="text-white py-5 sm:py-6 px-5 sm:px-6 gradient-primary relative overflow-hidden shrink-0">
               <div className="pointer-events-none absolute -top-10 -right-10 w-40 h-40 rounded-full bg-white/10 blur-2xl" />
@@ -538,13 +589,13 @@ export default function ChatBot() {
                 <div className="flex flex-wrap items-center justify-center gap-2">
                   <span
                     className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-semibold ${
-                      isAuthenticated ? "bg-[hsl(var(--success))]/10 text-[hsl(var(--success))]" : "bg-[hsl(var(--warning))]/10 text-[hsl(var(--warning))]"
+                      isAuthenticatedEffective ? "bg-[hsl(var(--success))]/10 text-[hsl(var(--success))]" : "bg-[hsl(var(--warning))]/10 text-[hsl(var(--warning))]"
                     }`}
                   >
                     <span
-                      className={`w-2 h-2 rounded-full ${isAuthenticated ? "bg-[hsl(var(--success))]" : "bg-[hsl(var(--warning))]"}`}
+                      className={`w-2 h-2 rounded-full ${isAuthenticatedEffective ? "bg-[hsl(var(--success))]" : "bg-[hsl(var(--warning))]"}`}
                     />
-                    {isAuthenticated ? t("profile.connected") : authMessage}
+                    {isGuest ? "โหมดผู้เยี่ยมชม" : isAuthenticatedEffective ? t("profile.connected") : authMessage}
                   </span>
                   {piUsername && (
                     <span
@@ -555,6 +606,11 @@ export default function ChatBot() {
                     </span>
                   )}
                 </div>
+                {isGuest && (
+                  <button onClick={exitGuestAndLoginPi} className="text-sm font-bold text-[#6A0DAD] underline">
+                    ต้องการล็อกอินด้วยบัญชี Pi กดตรงนี้
+                  </button>
+                )}
               </div>
 
               <div className="mt-6 neumorphic rounded-xl p-4">
