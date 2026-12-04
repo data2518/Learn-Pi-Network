@@ -254,6 +254,13 @@ export default function ChatBot() {
               <p className="text-sm sm:text-base text-red-100 font-medium leading-relaxed">
                 {error ? authMessage : "ไม่สามารถเชื่อมต่อ Pi Network ได้ กรุณาเปิดแอปนี้ผ่าน Pi Browser"}
               </p>
+              {!error && (
+                <p className="text-xs text-purple-200/80 leading-relaxed break-all">
+                  ขั้นตอนล่าสุด: {authMessage}
+                  <br />
+                  {typeof window !== "undefined" ? window.location.host : ""}
+                </p>
+              )}
               <button
                 className="shimmer-btn mt-1 inline-flex items-center gap-2 px-6 py-3 rounded-xl text-[#2D2D3A] font-bold gradient-accent hover:brightness-105 active:scale-95 transition-all glow-shadow-gold min-h-[44px]"
                 onClick={() => window.location.reload()}
