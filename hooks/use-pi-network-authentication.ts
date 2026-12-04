@@ -1,6 +1,5 @@
-// LOCKED FILE
-
-import { useState, useEffect } from "react";
+// FIXED FILE - กันค้างหน้า Authenticating Pi Network
+import { useState, useEffect, useRef } from "react";
 import { PI_NETWORK_CONFIG, BACKEND_URLS } from "@/lib/system-config";
 
 interface PiAuthResult {
@@ -22,23 +21,29 @@ declare global {
 
 const COMMUNICATION_REQUEST_TYPE = '@pi:app:sdk:communication_information_request';
 const DEFAULT_ERROR_MESSAGE = 'Failed to authenticate or login. Please refresh and try again.';
+const THAI_PI_BROWSER_MESSAGE = 'ไม่สามารถเชื่อมต่อ Pi Network ได้ กรุณาเปิดแอปนี้ผ่าน Pi Browser';
+
+// Helper: ใส่ timeout ให้ Promise ไหนก็ได้ ถ้าเกินเวลาให้หลุดออกมา ไม่ค้าง
+function withTimeout<T>(promise: Promise<T>, ms: number, timeoutMessage: string): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<T>((_, reject) => setTimeout(() => reject(new Error(timeoutMessage)), ms)),
+  ]);
+}
 
 function isInIframe(): boolean {
   try {
     return window.self !== window.top;
   } catch (error) {
-    // Cross-origin access may throw when in an iframe
     if (
       error instanceof DOMException &&
       (error.name === 'SecurityError' || error.code === DOMException.SECURITY_ERR || error.code === 18)
     ) {
       return true;
     }
-    // Firefox may throw generic Permission denied errors
     if (error instanceof Error && /Permission denied/i.test(error.message)) {
       return true;
     }
-
     throw error;
   }
 }
@@ -54,38 +59,52 @@ function parseJsonSafely(value: any): any {
   return typeof value === 'object' && value !== null ? value : null;
 }
 
-// Function to dynamically load Pi SDK script
+// Function to dynamically load Pi SDK script - แก้ไม่ให้โหลดซ้ำ + มี timeout
 const loadPiSDK = (): Promise<void> => {
-  return new Promise((resolve, reject) => {
-    const script = document.createElement("script");
-    if (!PI_NETWORK_CONFIG.SDK_URL) {
-      throw new Error("SDK URL is not set");
-    }
-    script.src = PI_NETWORK_CONFIG.SDK_URL;
-    script.async = true;
+  // ถ้า Pi โหลดมาแล้ว ไม่ต้องโหลดซ้ำ
+  if (typeof window !== "undefined" && (window as any).Pi) {
+    return Promise.resolve();
+  }
+  // ถ้ามี script อยู่แล้ว รอให้มันโหลดเสร็จ
+  const existing = document.querySelector('script[src*="pi-sdk"]') as HTMLScriptElement | null;
+  if (existing) {
+    return withTimeout(
+      new Promise<void>((resolve, reject) => {
+        if ((window as any).Pi) return resolve();
+        existing.addEventListener("load", () => resolve());
+        existing.addEventListener("error", () => reject(new Error("Failed to load Pi SDK script")));
+      }),
+      8000,
+      "Pi SDK โหลดนานเกินไป"
+    );
+  }
 
-    script.onload = () => {
-      console.log("✅ Pi SDK script loaded successfully");
-      resolve();
-    };
-
-    script.onerror = () => {
-      console.error("❌ Failed to load Pi SDK script");
-      reject(new Error("Failed to load Pi SDK script"));
-    };
-
-    document.head.appendChild(script);
-  });
+  return withTimeout(
+    new Promise<void>((resolve, reject) => {
+      const script = document.createElement("script");
+      if (!PI_NETWORK_CONFIG.SDK_URL) {
+        reject(new Error("SDK URL is not set"));
+        return;
+      }
+      script.src = PI_NETWORK_CONFIG.SDK_URL;
+      script.async = true;
+      script.id = "pi-sdk-script";
+      script.onload = () => {
+        console.log("✅ Pi SDK script loaded successfully");
+        resolve();
+      };
+      script.onerror = () => {
+        console.error("❌ Failed to load Pi SDK script");
+        reject(new Error("Failed to load Pi SDK script"));
+      };
+      document.head.appendChild(script);
+    }),
+    8000,
+    "Pi SDK โหลดนานเกินไป"
+  );
 };
 
-/**
- * Requests authentication credentials from the parent window (App Studio) via postMessage.
- * Returns null if not in iframe, timeout, or missing token (non-fatal check).
- *
- * @returns {Promise<{accessToken: string, appId: string}|null>} Resolves with credentials or null
- */
 function requestParentCredentials(): Promise<{ accessToken: string; appId: string | null } | null> {
-  // Early return if not in an iframe
   if (!isInIframe()) {
     return Promise.resolve(null);
   }
@@ -96,7 +115,6 @@ function requestParentCredentials(): Promise<{ accessToken: string; appId: strin
   return new Promise((resolve) => {
     let timeoutId: ReturnType<typeof setTimeout> | null = null;
 
-    // Cleanup function to remove listener and clear timeout
     const cleanup = (listener: (event: MessageEvent) => void) => {
       window.removeEventListener('message', listener);
       if (timeoutId !== null) {
@@ -105,38 +123,27 @@ function requestParentCredentials(): Promise<{ accessToken: string; appId: strin
     };
 
     const messageListener = (event: MessageEvent) => {
-      // Security: only accept messages from parent window
       if (event.source !== window.parent) {
         return;
       }
-
-      // Validate message type and request ID match
       const data = parseJsonSafely(event.data);
       if (!data || data.type !== COMMUNICATION_REQUEST_TYPE || data.id !== requestId) {
         return;
       }
-
       cleanup(messageListener);
-
-      // Extract credentials from response payload
       const payload = typeof data.payload === 'object' && data.payload !== null ? data.payload : {};
       const accessToken = typeof payload.accessToken === 'string' ? payload.accessToken : null;
       const appId = typeof payload.appId === 'string' ? payload.appId : null;
-
-      // Return credentials or null if missing token
       resolve(accessToken ? { accessToken, appId } : null);
     };
 
-    // Set timeout handler (resolve with null on timeout)
     timeoutId = setTimeout(() => {
       cleanup(messageListener);
       resolve(null);
     }, timeoutMs);
 
-    // Register listener before sending request
     window.addEventListener('message', messageListener);
 
-    // Send request to parent window to get credentials
     window.parent.postMessage(
       JSON.stringify({
         type: COMMUNICATION_REQUEST_TYPE,
@@ -159,11 +166,15 @@ async function loginWithBackend(accessToken: string, appId: string | null): Prom
   }
 
   try {
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
+    const response = await withTimeout(
+      fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      }),
+      8000,
+      "เซิร์ฟเวอร์ตอบช้าเกินไป"
+    );
 
     if (!response.ok) {
       throw new Error(DEFAULT_ERROR_MESSAGE);
@@ -178,14 +189,29 @@ export const usePiNetworkAuthentication = () => {
   const [authMessage, setAuthMessage] = useState("Initializing Pi Network...");
   const [piAccessToken, setPiAccessToken] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const isRunningRef = useRef(false);
 
   const authenticateViaPiSdk = async (): Promise<void> => {
+    // ถ้าไม่มี window.Pi ตั้งแต่แรก = เปิดนอก Pi Browser ตัดจบเลย ไม่รอ
+    if (typeof window.Pi === "undefined") {
+      throw new Error(THAI_PI_BROWSER_MESSAGE);
+    }
+
     setAuthMessage("Initializing Pi Network...");
-    await window.Pi.init({ version: '2.0', sandbox: PI_NETWORK_CONFIG.SANDBOX });
+    await withTimeout(
+      window.Pi.init({ version: '2.0', sandbox: PI_NETWORK_CONFIG.SANDBOX }),
+      5000,
+      "Pi init นานเกินไป"
+    );
 
     setAuthMessage("Authenticating Pi Network...");
     const scopes = ['username', 'roles', 'payments'];
-    const piAuthResult = await window.Pi.authenticate(scopes);
+    // จุดที่เคยค้าง: ใส่ timeout 10 วิ ถ้า Pi ไม่ตอบให้หลุดออกมา
+    const piAuthResult = await withTimeout(
+      window.Pi.authenticate(scopes),
+      10000,
+      THAI_PI_BROWSER_MESSAGE
+    );
 
     if (!piAuthResult.accessToken) {
       throw new Error(DEFAULT_ERROR_MESSAGE);
@@ -197,12 +223,22 @@ export const usePiNetworkAuthentication = () => {
   };
 
   const initializePiAndAuthenticate = async () => {
+    // กันเรียกซ้ำตอน React StrictMode
+    if (isRunningRef.current) return;
+    isRunningRef.current = true;
     setError(null);
     try {
+      // FIX: ถ้าเป็น Guest ไม่ต้องเรียก Pi เลย เข้าได้ทันที
+      if (typeof window !== "undefined" && localStorage.getItem("pi_guest") === "1") {
+        setAuthMessage("โหมดผู้เยี่ยมชม");
+        setIsAuthenticated(true);
+        isRunningRef.current = false;
+        return;
+      }
+
       // Probe for parent credentials (App Studio iframe environment)
       const parentCredentials = await requestParentCredentials();
 
-      // If parent (App Studio) provides credentials, use iframe flow
       if (parentCredentials) {
         setPiAccessToken(parentCredentials.accessToken);
         setAuthMessage("Logging in...");
@@ -212,26 +248,27 @@ export const usePiNetworkAuthentication = () => {
         setAuthMessage("Loading Pi Network SDK...");
         await loadPiSDK();
 
-        // Verify Pi object is available
         if (typeof window.Pi === "undefined") {
-          throw new Error("Pi object not available after script load");
+          throw new Error(THAI_PI_BROWSER_MESSAGE);
         }
 
         await authenticateViaPiSdk();
       }
 
-      // Success
       setIsAuthenticated(true);
     } catch (err) {
       console.error("❌ Pi Network initialization failed:", err);
       const errorMessage = err instanceof Error && err.message ? err.message : DEFAULT_ERROR_MESSAGE;
       setAuthMessage(errorMessage);
       setError(errorMessage);
+    } finally {
+      isRunningRef.current = false;
     }
   };
 
   useEffect(() => {
     initializePiAndAuthenticate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return {
