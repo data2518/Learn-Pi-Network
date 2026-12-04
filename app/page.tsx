@@ -32,6 +32,7 @@ import { LanguageSwitcher } from "@/components/i18n/language-switcher"
 import { useI18n } from "@/components/i18n/language-provider"
 import { usePiUsername } from "@/hooks/use-pi-username"
 import { useAuthTimeout } from "@/hooks/use-auth-timeout"
+import { useDebugLog } from "@/hooks/use-debug-log"
 import { toast } from "sonner"
 import {
   AlertDialog,
@@ -198,6 +199,7 @@ export default function ChatBot() {
   const { t, locale } = useI18n()
   const piUsername = usePiUsername(isAuthenticated)
   const timedOut = useAuthTimeout(isAuthenticated, 10000)
+  const debugLines = useDebugLog()
   const [activeTab, setActiveTab] = useState<NavTab>("home")
   const [inputFocused, setInputFocused] = useState(false)
   const showChat = activeTab === "chat"
@@ -260,6 +262,13 @@ export default function ChatBot() {
                   <br />
                   {typeof window !== "undefined" ? window.location.host : ""}
                 </p>
+              )}
+              {debugLines.length > 0 && (
+                <div className="w-full text-left text-[11px] text-purple-200/80 font-mono leading-relaxed break-all">
+                  {debugLines.map((line, i) => (
+                    <div key={i}>{line}</div>
+                  ))}
+                </div>
               )}
               <button
                 className="shimmer-btn mt-1 inline-flex items-center gap-2 px-6 py-3 rounded-xl text-[#2D2D3A] font-bold gradient-accent hover:brightness-105 active:scale-95 transition-all glow-shadow-gold min-h-[44px]"
