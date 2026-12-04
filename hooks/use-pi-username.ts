@@ -1,17 +1,24 @@
 import { useEffect, useState } from "react"
 
-/** Returns true if authentication has not finished within `ms` milliseconds. */
-export function useAuthTimeout(isAuthenticated: boolean, ms = 8000): boolean {
-  const [timedOut, setTimedOut] = useState(false)
+export function usePiUsername(isAuthenticated: boolean): string | null {
+  const [username, setUsername] = useState<string | null>(null)
 
   useEffect(() => {
-    if (isAuthenticated) {
-      setTimedOut(false)
-      return
-    }
-    const timer = setTimeout(() => setTimedOut(true), ms)
-    return () => clearTimeout(timer)
-  }, [isAuthenticated, ms])
+    if (!isAuthenticated) return
+    if (typeof window === "undefined" || typeof window.Pi?.authenticate !== "function") return
 
-  return timedOut
+    let cancelled = false
+
+    window.Pi.authenticate(["username"])
+      .then((result) => {
+        if (!cancelled && result?.user?.username) setUsername(result.user.username)
+      })
+      .catch(() => {})
+
+    return () => {
+      cancelled = true
+    }
+  }, [isAuthenticated])
+
+  return username
 }
