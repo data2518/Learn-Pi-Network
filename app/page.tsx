@@ -31,6 +31,7 @@ import { ActivityVideo } from "@/components/profile/activity-video"
 import { LanguageSwitcher } from "@/components/i18n/language-switcher"
 import { useI18n } from "@/components/i18n/language-provider"
 import { usePiUsername } from "@/hooks/use-pi-username"
+import { useAuthTimeout } from "@/hooks/use-auth-timeout"
 import { toast } from "sonner"
 import {
   AlertDialog,
@@ -196,6 +197,7 @@ export default function ChatBot() {
   const { bottomRef } = useScrollToBottom([messages])
   const { t, locale } = useI18n()
   const piUsername = usePiUsername(isAuthenticated)
+  const timedOut = useAuthTimeout(isAuthenticated, 10000)
   const [activeTab, setActiveTab] = useState<NavTab>("home")
   const [inputFocused, setInputFocused] = useState(false)
   const showChat = activeTab === "chat"
@@ -237,7 +239,7 @@ export default function ChatBot() {
             {APP_CONFIG.NAME}
           </h1>
 
-          {!error ? (
+          {!error && !timedOut ? (
             <div className="flex flex-col items-center gap-4">
               <div className="flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-[#FFD700] dot-bounce" style={{ animationDelay: "0ms" }} />
@@ -249,7 +251,9 @@ export default function ChatBot() {
           ) : (
             <div className="flex flex-col items-center gap-4 glass-dark rounded-[20px] p-5">
               <AlertTriangle className="w-7 h-7 text-red-300" />
-              <p className="text-sm sm:text-base text-red-100 font-medium leading-relaxed">{authMessage}</p>
+              <p className="text-sm sm:text-base text-red-100 font-medium leading-relaxed">
+                {error ? authMessage : "ไม่สามารถเชื่อมต่อ Pi Network ได้ กรุณาเปิดแอปนี้ผ่าน Pi Browser"}
+              </p>
               <button
                 className="shimmer-btn mt-1 inline-flex items-center gap-2 px-6 py-3 rounded-xl text-[#2D2D3A] font-bold gradient-accent hover:brightness-105 active:scale-95 transition-all glow-shadow-gold min-h-[44px]"
                 onClick={() => window.location.reload()}
