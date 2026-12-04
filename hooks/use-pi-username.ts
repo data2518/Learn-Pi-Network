@@ -1,31 +1,17 @@
 import { useEffect, useState } from "react"
 
-/**
- * Reads the logged-in Pioneer's username through the Pi SDK.
- * Runs only after the (locked) auth hook has finished logging in, and never calls Pi.init itself.
- * Returns null when the SDK is not present (e.g. inside the App Studio preview) or the request fails.
- */
-export function usePiUsername(isAuthenticated: boolean): string | null {
-  const [username, setUsername] = useState<string | null>(null)
+/** Returns true if authentication has not finished within `ms` milliseconds. */
+export function useAuthTimeout(isAuthenticated: boolean, ms = 8000): boolean {
+  const [timedOut, setTimedOut] = useState(false)
 
   useEffect(() => {
-    if (!isAuthenticated) return
-    if (typeof window === "undefined" || typeof window.Pi?.authenticate !== "function") return
-
-    let cancelled = false
-
-    window.Pi.authenticate(["username"])
-      .then((result) => {
-        if (!cancelled && result?.user?.username) setUsername(result.user.username)
-      })
-      .catch(() => {
-        // Username is optional decoration; the connected badge still shows without it.
-      })
-
-    return () => {
-      cancelled = true
+    if (isAuthenticated) {
+      setTimedOut(false)
+      return
     }
-  }, [isAuthenticated])
+    const timer = setTimeout(() => setTimedOut(true), ms)
+    return () => clearTimeout(timer)
+  }, [isAuthenticated, ms])
 
-  return username
+  return timedOut
 }
